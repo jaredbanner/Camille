@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#c8102e" />
+<title>Cookout Roulette</title>
+<style>
+  :root {
+    --red: #c8102e;
+    --red-deep: #9c0a23;
+    --cream: #fff8e7;
+    --ink: #1a1a1a;
+    --muted: #6b6b6b;
+    --card: #ffffff;
+    --shadow: 0 6px 18px rgba(0,0,0,0.08);
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--cream);
+    color: var(--ink);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  header {
+    background: var(--red);
+    color: white;
+    padding: calc(env(safe-area-inset-top) + 18px) 16px 18px;
+    text-align: center;
+    box-shadow: var(--shadow);
+    position: sticky; top: 0; z-index: 10;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  header .sub {
+    margin-top: 4px;
+    font-size: 12px;
+    opacity: 0.9;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  main {
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 16px;
+  }
+  .ticker {
+    background: var(--ink);
+    color: white;
+    overflow: hidden;
+    white-space: nowrap;
+    border-bottom: 3px solid var(--red);
+    font-size: 13px;
+  }
+  .ticker-track {
+    display: inline-block;
+    padding: 8px 0;
+    animation: scroll 50s linear infinite;
+  }
+  .ticker-item {
+    display: inline-block;
+    margin-right: 40px;
+  }
+  .ticker-item .who { color: #ffd166; font-weight: 700; margin-right: 6px; }
+  .ticker-item .dot { opacity: 0.4; margin: 0 8px; }
+  @keyframes scroll {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+  .tray {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 18px;
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+  }
+  .tray h2 {
+    margin: 0 0 12px;
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--muted);
+  }
+  .slot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px dashed #eee;
+  }
+  .slot:last-child { border-bottom: none; }
+  .slot-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    color: var(--muted);
+    letter-spacing: 1px;
+    margin-bottom: 2px;
+  }
+  .slot-item {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .slot-item.new {
+    animation: flash 0.5s ease-out;
+  }
+  @keyframes flash {
+    0% { color: var(--red); transform: translateX(-4px); }
+    100% { color: var(--ink); transform: translateX(0); }
+  }
+  .reroll {
+    background: transparent;
+    border: 2px solid var(--red);
+    color: var(--red);
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    font-size: 18px;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform 0.15s, background 0.15s;
+  }
+  .reroll:active { transform: rotate(180deg) scale(0.9); background: var(--red); color: white; }
+  .actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 14px;
+  }
+  button.primary {
+    background: var(--red);
+    color: white;
+    border: none;
+    padding: 16px;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: var(--shadow);
+  }
+  button.primary:active { background: var(--red-deep); }
+  button.ghost {
+    background: white;
+    color: var(--ink);
+    border: 2px solid var(--ink);
+    padding: 14px;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button.ghost:active { background: var(--ink); color: white; }
+  .reroll-all {
+    width: 100%;
+    background: var(--red);
+    color: white;
+    border: none;
+    padding: 18px;
+    border-radius: 14px;
+    font-size: 18px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    cursor: pointer;
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+  }
+  .reroll-all:active { background: var(--red-deep); transform: scale(0.99); }
+  .section-title {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--muted);
+    margin: 24px 8px 8px;
+    font-weight: 700;
+  }
+  .bookmark {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    box-shadow: var(--shadow);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .bookmark .bm-body { font-size: 14px; line-height: 1.4; }
+  .bookmark .bm-body strong { display: block; margin-bottom: 2px; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .bookmark .bm-actions { display: flex; gap: 6px; flex-shrink: 0; }
+  .bookmark .bm-actions button {
+    background: transparent;
+    border: none;
+    font-size: 18px;
+    cursor: pointer;
+    padding: 4px 6px;
+  }
+  .empty {
+    text-align: center;
+    color: var(--muted);
+    font-size: 14px;
+    padding: 20px;
+    font-style: italic;
+  }
+  .toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: var(--ink);
+    color: white;
+    padding: 12px 20px;
+    border-radius: 30px;
+    font-size: 14px;
+    font-weight: 600;
+    box-shadow: var(--shadow);
+    transition: transform 0.3s ease-out;
+    z-index: 100;
+    pointer-events: none;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .name-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+    align-items: center;
+  }
+  .name-row label {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    flex-shrink: 0;
+  }
+  .name-row input {
+    flex: 1;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 14px;
+    font-family: inherit;
+  }
+  footer {
+    text-align: center;
+    font-size: 11px;
+    color: var(--muted);
+    padding: 20px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Cookout Roulette</h1>
+  <div class="sub">A tray decided for you</div>
+</header>
+
+<div class="ticker" id="ticker">
+  <div class="ticker-track" id="tickerTrack"></div>
+</div>
+
+<main>
+  <button class="reroll-all" id="rerollAll">Roll a new tray</button>
+
+  <div class="tray" id="tray">
+    <h2>Your Tray</h2>
+    <div class="slot" data-slot="entree">
+      <div>
+        <div class="slot-label">Entree</div>
+        <div class="slot-item" id="slot-entree">—</div>
+      </div>
+      <button class="reroll" data-reroll="entree" aria-label="Reroll entree">⟳</button>
+    </div>
+    <div class="slot" data-slot="side1">
+      <div>
+        <div class="slot-label">Side 1</div>
+        <div class="slot-item" id="slot-side1">—</div>
+      </div>
+      <button class="reroll" data-reroll="side1" aria-label="Reroll side 1">⟳</button>
+    </div>
+    <div class="slot" data-slot="side2">
+      <div>
+        <div class="slot-label">Side 2</div>
+        <div class="slot-item" id="slot-side2">—</div>
+      </div>
+      <button class="reroll" data-reroll="side2" aria-label="Reroll side 2">⟳</button>
+    </div>
+    <div class="slot" data-slot="drink">
+      <div>
+        <div class="slot-label">Drink</div>
+        <div class="slot-item" id="slot-drink">—</div>
+      </div>
+      <button class="reroll" data-reroll="drink" aria-label="Reroll drink">⟳</button>
+    </div>
+
+    <div class="actions">
+      <button class="primary" id="bookmarkBtn">★ Bookmark</button>
+      <button class="ghost" id="shareBtn">Share to feed</button>
+    </div>
+
+    <div class="name-row">
+      <label for="nameInput">Name on feed</label>
+      <input id="nameInput" type="text" placeholder="e.g. Jared B." maxlength="20" />
+    </div>
+  </div>
+
+  <div class="section-title">Saved Orders</div>
+  <div id="bookmarks"></div>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<footer>Not affiliated with Cook Out. Menu items are approximate.</footer>
+
+<script>
+const MENU = {
+  entrees: [
+    "Cookout Style Burger",
+    "Cheddar Style Burger",
+    "Bacon Cheddar Burger",
+    "Big Double Burger",
+    "Cajun Chicken Sandwich",
+    "Spicy Chicken Sandwich",
+    "Grilled Chicken Sandwich",
+    "Chicken Strips (3 pc)",
+    "BBQ Sandwich",
+    "BBQ Plate",
+    "Quesadilla (cheese)",
+    "Chicken Quesadilla",
+    "Steak Quesadilla",
+    "Chicken Wrap",
+    "Cajun Wrap",
+    "Hot Dog",
+    "Chili Cheese Dog",
+    "Slaw Dog",
+    "Corn Dog"
+  ],
+  sides: [
+    "French Fries",
+    "Cajun Fries",
+    "Onion Rings",
+    "Hush Puppies",
+    "Quesadilla (cheese)",
+    "Chicken Quesadilla",
+    "Chicken Nuggets",
+    "Chicken Strips",
+    "Corn Dog",
+    "Hot Dog",
+    "Chicken Wrap",
+    "Slaw",
+    "Baked Potato",
+    "Side Salad",
+    "Chili",
+    "Cheese Bites"
+  ],
+  drinks: [
+    // Shakes
+    "Shake: Vanilla",
+    "Shake: Chocolate",
+    "Shake: Strawberry",
+    "Shake: Cheesecake",
+    "Shake: Reese's Cup",
+    "Shake: Oreo Mint",
+    "Shake: Oreo Cookies & Cream",
+    "Shake: Banana",
+    "Shake: Banana Pudding",
+    "Shake: Peach",
+    "Shake: Heath Bar",
+    "Shake: Snickers",
+    "Shake: Butterfinger",
+    "Shake: Mint Chocolate Chip",
+    "Shake: Cherry Cobbler",
+    "Shake: Mocha",
+    "Shake: Coffee",
+    "Shake: Caramel Cheesecake",
+    "Shake: Eggnog (seasonal)",
+    "Shake: Pumpkin Spice (seasonal)",
+    "Shake: Watermelon",
+    "Shake: Pineapple",
+    // Floats / specialty
+    "Cheerwine Float",
+    "Root Beer Float",
+    // Fountain
+    "Coke",
+    "Diet Coke",
+    "Sprite",
+    "Dr Pepper",
+    "Sweet Tea",
+    "Unsweet Tea",
+    "Lemonade",
+    "Half & Half (Tea/Lemonade)",
+    "Cheerwine"
+  ]
+};
+
+const SEED_TICKER = [
+  { name: "Sarah K.", tray: "Big Double · Hush Puppies · Cajun Fries · Cheesecake Shake" },
+  { name: "Mike P.", tray: "Cajun Chicken · Quesadilla · Onion Rings · Cheerwine Float" },
+  { name: "Anon", tray: "Chicken Strips · Fries · Corn Dog · Banana Pudding Shake" },
+  { name: "Tasha L.", tray: "Cookout Burger · Slaw · Hush Puppies · Reese's Shake" },
+  { name: "Derek B.", tray: "BBQ Plate · Hush Puppies · Fries · Sweet Tea" },
+  { name: "Anon", tray: "Quesadilla · Chicken Nuggets · Fries · Oreo Mint Shake" },
+  { name: "Jenny W.", tray: "Spicy Chicken · Cajun Fries · Cheese Bites · Cherry Cobbler Shake" },
+  { name: "Anon", tray: "Steak Quesadilla · Fries · Onion Rings · Coke" },
+  { name: "Marcus T.", tray: "Cheddar Burger · Hush Puppies · Quesadilla · Heath Bar Shake" },
+  { name: "Rachel S.", tray: "Cajun Wrap · Fries · Slaw · Half & Half" }
+];
+
+const $ = (id) => document.getElementById(id);
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+let currentTray = { entree: null, side1: null, side2: null, drink: null };
+
+function pickSidesPair() {
+  const a = pick(MENU.sides);
+  let b = pick(MENU.sides);
+  let guard = 0;
+  while (b === a && guard++ < 10) b = pick(MENU.sides);
+  return [a, b];
+}
+
+function rollAll() {
+  const [s1, s2] = pickSidesPair();
+  currentTray = {
+    entree: pick(MENU.entrees),
+    side1: s1,
+    side2: s2,
+    drink: pick(MENU.drinks)
+  };
+  renderTray(["entree", "side1", "side2", "drink"]);
+}
+
+function rollSlot(slot) {
+  if (slot === "side1" || slot === "side2") {
+    const other = slot === "side1" ? currentTray.side2 : currentTray.side1;
+    let next = pick(MENU.sides);
+    let guard = 0;
+    while (next === other && guard++ < 10) next = pick(MENU.sides);
+    currentTray[slot] = next;
+  } else if (slot === "entree") {
+    currentTray.entree = pick(MENU.entrees);
+  } else if (slot === "drink") {
+    currentTray.drink = pick(MENU.drinks);
+  }
+  renderTray([slot]);
+}
+
+function renderTray(flashSlots = []) {
+  ["entree", "side1", "side2", "drink"].forEach((k) => {
+    const el = $("slot-" + k);
+    el.textContent = currentTray[k] || "—";
+    el.classList.remove("new");
+    if (flashSlots.includes(k)) {
+      void el.offsetWidth;
+      el.classList.add("new");
+    }
+  });
+}
+
+function trayString(t = currentTray) {
+  return [t.entree, t.side1, t.side2, t.drink].filter(Boolean).join(" · ");
+}
+
+// ---------- Bookmarks ----------
+const BM_KEY = "cookout_bookmarks_v1";
+function loadBookmarks() {
+  try { return JSON.parse(localStorage.getItem(BM_KEY)) || []; }
+  catch { return []; }
+}
+function saveBookmarks(list) {
+  localStorage.setItem(BM_KEY, JSON.stringify(list));
+}
+function renderBookmarks() {
+  const list = loadBookmarks();
+  const host = $("bookmarks");
+  if (list.length === 0) {
+    host.innerHTML = '<div class="empty">No saved orders yet. Tap ★ Bookmark to keep one.</div>';
+    return;
+  }
+  host.innerHTML = list.map((b, i) => `
+    <div class="bookmark">
+      <div class="bm-body">
+        <strong>${new Date(b.ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</strong>
+        ${escapeHtml(trayString(b.tray))}
+      </div>
+      <div class="bm-actions">
+        <button title="Load" data-load="${i}">↻</button>
+        <button title="Delete" data-del="${i}">✕</button>
+      </div>
+    </div>
+  `).join("");
+}
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+}
+
+// ---------- Ticker ----------
+const FEED_KEY = "cookout_feed_v1";
+function loadFeed() {
+  try { return JSON.parse(localStorage.getItem(FEED_KEY)) || []; }
+  catch { return []; }
+}
+function saveFeed(list) {
+  localStorage.setItem(FEED_KEY, JSON.stringify(list.slice(-30)));
+}
+function renderTicker() {
+  const userFeed = loadFeed();
+  const combined = [...userFeed, ...SEED_TICKER];
+  // duplicate to make the seamless loop work
+  const html = [...combined, ...combined].map(item => `
+    <span class="ticker-item">
+      <span class="who">${escapeHtml(item.name)}</span>
+      <span>${escapeHtml(item.tray)}</span>
+      <span class="dot">•</span>
+    </span>
+  `).join("");
+  $("tickerTrack").innerHTML = html;
+}
+
+// ---------- Name ----------
+const NAME_KEY = "cookout_name_v1";
+function loadName() { return localStorage.getItem(NAME_KEY) || ""; }
+function saveName(n) { localStorage.setItem(NAME_KEY, n); }
+
+// ---------- Toast ----------
+let toastTimer = null;
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 1800);
+}
+
+// ---------- Wire up ----------
+document.querySelectorAll("[data-reroll]").forEach(btn => {
+  btn.addEventListener("click", () => rollSlot(btn.dataset.reroll));
+});
+$("rerollAll").addEventListener("click", rollAll);
+
+$("bookmarkBtn").addEventListener("click", () => {
+  if (!currentTray.entree) return;
+  const list = loadBookmarks();
+  list.unshift({ ts: Date.now(), tray: { ...currentTray } });
+  saveBookmarks(list.slice(0, 50));
+  renderBookmarks();
+  toast("Bookmarked");
+});
+
+$("shareBtn").addEventListener("click", () => {
+  if (!currentTray.entree) return;
+  const name = ($("nameInput").value || "").trim() || "Anon";
+  saveName(name);
+  const feed = loadFeed();
+  feed.unshift({ name, tray: trayString(), ts: Date.now() });
+  saveFeed(feed);
+  renderTicker();
+  toast("Added to feed");
+});
+
+$("bookmarks").addEventListener("click", (e) => {
+  const loadIdx = e.target.dataset.load;
+  const delIdx = e.target.dataset.del;
+  if (loadIdx != null) {
+    const list = loadBookmarks();
+    const b = list[+loadIdx];
+    if (b) {
+      currentTray = { ...b.tray };
+      renderTray(["entree", "side1", "side2", "drink"]);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      toast("Loaded");
+    }
+  } else if (delIdx != null) {
+    const list = loadBookmarks();
+    list.splice(+delIdx, 1);
+    saveBookmarks(list);
+    renderBookmarks();
+  }
+});
+
+$("nameInput").value = loadName();
+
+// initial roll
+rollAll();
+renderBookmarks();
+renderTicker();
+</script>
+</body>
+</html>
